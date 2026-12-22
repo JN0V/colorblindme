@@ -1,3 +1,7 @@
+<!-- workline
+sources: [src/core/staircase.js, src/core/luminance.js, src/core/stimulus.js]
+checked: aa4daf1
+-->
 # Validation
 
 Numbers quoted in the README and in `src/core/staircase.js`, and how they were
