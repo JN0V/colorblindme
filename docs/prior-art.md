@@ -1,3 +1,7 @@
+<!-- workline
+sources: [src/core/machado.js, NOTICE, README.md#prior-art]
+checked: aa4daf1
+-->
 # Prior art and sources
 
 This project stands on three bodies of work. None of it is ours, none of their
