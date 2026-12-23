@@ -1,6 +1,7 @@
 <!-- workline
 sources: [src/core/machado.js, src/core/staircase.js, src/core/luminance.js, src/i18n/i18n.js, docs/validation.md]
 checked: aa4daf1
+judged-in-parts: 506dd7e
 -->
 # Colorblind Me
 
