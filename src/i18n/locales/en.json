@@ -50,6 +50,10 @@
   },
   "trial": {
     "prompt": "Tap the square that differs",
+    "square_top_left": "Top left square",
+    "square_top_right": "Top right square",
+    "square_bottom_left": "Bottom left square",
+    "square_bottom_right": "Bottom right square",
     "inner": "Towards the centre: I'm unsure",
     "outer": "Towards the outside: it's obvious",
     "dunno": "I can't tell",
@@ -155,6 +159,8 @@
     "ask": "The paler one in black and white",
     "same": "They look the same",
     "howto": "Squint. If you cannot tell them apart, say so — that is an answer, not a failure.",
+    "square_left": "Left square",
+    "square_right": "Right square",
     "undecided": "The lightness ratio fell in the undecided band, so the axis is a guess rather than a measurement. Run the measurement again in better light before trusting it."
   }
 }
