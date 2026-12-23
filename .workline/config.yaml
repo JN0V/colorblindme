@@ -12,3 +12,9 @@ autonomy: normal
 # pages.yml deploys the site on each push to main: every pull request waits
 # for the maintainer's workline:accepted label.
 merge: {autonomy: cautious}
+roles:
+  tester:
+    settings:
+      # The tests in test/, run by Node's own runner: nothing to install, the
+      # runner has Node. They import src/core as the pages do.
+      test-command: "node --test --test-reporter=junit --test-reporter-destination={report}"

@@ -8,3 +8,5 @@ Thumbs.db
 .vscode/
 node_modules/
 *.log
+# The tests' JUnit report
+junit.xml
