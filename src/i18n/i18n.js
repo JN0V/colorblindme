@@ -50,7 +50,8 @@ export function isReviewed() { return LOCALES[current]?.status === "reviewed"; }
  * A design where nothing navigates cannot lose it.
  */
 export function negotiate(search = location.search) {
-  const asked = new URLSearchParams(search).get("lang");
+  // A link may say "fr", "FR", "fr-FR" or "fr_FR": all ask for French.
+  const asked = baseLanguage(new URLSearchParams(search).get("lang"));
   if (asked && LOCALES[asked]) return asked;
 
   let stored = null;
@@ -58,10 +59,15 @@ export function negotiate(search = location.search) {
   if (stored && LOCALES[stored]) return stored;
 
   for (const tag of navigator.languages ?? [navigator.language ?? ""]) {
-    const base = String(tag).toLowerCase().split("-")[0];
+    const base = baseLanguage(tag);
     if (LOCALES[base]) return base;
   }
   return FALLBACK;
+}
+
+/** "fr-FR", "FR", "fr_FR" -> "fr": the language part of a tag, lower-cased. */
+function baseLanguage(tag) {
+  return String(tag ?? "").trim().toLowerCase().split(/[-_]/)[0];
 }
 
 /**
