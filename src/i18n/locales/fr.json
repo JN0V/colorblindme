@@ -50,6 +50,10 @@
   },
   "trial": {
     "prompt": "Touchez le carré différent",
+    "square_top_left": "Carré en haut à gauche",
+    "square_top_right": "Carré en haut à droite",
+    "square_bottom_left": "Carré en bas à gauche",
+    "square_bottom_right": "Carré en bas à droite",
     "inner": "Vers le centre : j'hésite",
     "outer": "Vers l'extérieur : c'est évident",
     "dunno": "Je ne sais pas",
@@ -155,6 +159,8 @@
     "ask": "Le plus pâle en noir et blanc",
     "same": "Les deux pareils",
     "howto": "Plissez les yeux. Si vous ne pouvez pas trancher, dites-le — c'est une réponse, pas un échec.",
+    "square_left": "Carré de gauche",
+    "square_right": "Carré de droite",
     "undecided": "Le rapport de clarté est tombé dans la zone indéterminée : l'axe est une supposition, pas une mesure. Refaites la mesure dans de meilleures conditions de lumière avant de vous y fier."
   }
 }
