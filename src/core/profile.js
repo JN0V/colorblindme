@@ -47,14 +47,30 @@ export function encode(profile) {
   return bits.join("-");
 }
 
+// Dashes a word processor or a phone writes in place of a hyphen: the Unicode
+// hyphens, figure dash, en and em dashes, horizontal bar and minus sign.
+const DASHES = /[\u2010-\u2015\u2212]/g;
+
 /**
- * Parse a code. Tolerant of what humans actually type: lower case, spaces,
- * and the version prefix left off.
+ * Parse a code. Tolerant of what humans actually type or paste: lower case,
+ * spaces, the version prefix left off, long dashes for hyphens, the full stop
+ * of the sentence it was copied from, and the whole link it was sent in.
  * @returns {Profile|null} null when the code is not usable
  */
 export function decode(code) {
   if (typeof code !== "string") return null;
-  const cleaned = code.trim().toUpperCase().replace(/[\s_]+/g, "-");
+  let text = code.trim().replace(/[.,;:!?]+$/, "");
+  // A whole link ("http://…/?lang=fr#p=CBM1-D5-P2"): the code is in its
+  // fragment, never in the host or the query. A link with no fragment has none.
+  if (/^[a-z][a-z\d+.-]*:\/\//i.test(text)) {
+    const hash = text.indexOf("#");
+    if (hash < 0) return null;
+    text = text.slice(hash + 1);
+  }
+  if (text.startsWith("#")) text = text.slice(1);
+  const p = /^(?:.*&)?p=([^&]*)/i.exec(text);
+  if (p) text = new URLSearchParams(`p=${p[1]}`).get("p");
+  const cleaned = text.trim().replace(DASHES, "-").toUpperCase().replace(/[\s_]+/g, "-");
   const parts = cleaned.split("-").filter(Boolean);
   if (parts[0] === VERSION) parts.shift();
   else if (/^CBM\d+$/.test(parts[0] ?? "")) return null;   // a version we do not know
