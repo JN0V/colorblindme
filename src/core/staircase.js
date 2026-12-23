@@ -41,6 +41,10 @@ export const CONFIG = {
   DROP_MIN_REVERSALS: 2,
   DROP_AT_OR_BELOW: 2,    // retire an axis whose estimate sits at 0.2 or less
   MAX_TRIALS: 90,
+  // Misses in a row at full strength that end an axis there: the staircase
+  // cannot step above 10, so those misses never reverse and would otherwise
+  // run the pass to MAX_TRIALS. Such an axis is reported as severity 10.
+  CEILING_MISSES: 4,
 };
 
 /** @typedef {"sure"|"hint"|"guess"} Confidence */
@@ -55,10 +59,16 @@ class AxisRun {
     this.reversals = [];
     this.log = [];
     this.retired = false;
+    this.ceilingMisses = 0;  // consecutive misses shown at full strength
   }
+
+  /** Not detected even at full strength, CONFIG.CEILING_MISSES times running. */
+  atCeiling() { return this.ceilingMisses >= CONFIG.CEILING_MISSES; }
 
   /** Mean of the last six reversals — the standard estimator. */
   estimate() {
+    // Beyond the scale: detection lies above full strength, so sev = 10.
+    if (this.atCeiling()) return CONFIG.START + 1;
     const use = this.reversals.slice(-6);
     return use.length ? Math.round(use.reduce((a, b) => a + b, 0) / use.length) : this.sev;
   }
@@ -78,11 +88,12 @@ class AxisRun {
       if (this.reversals.length === 2) this.step = 1;
     }
     if (dir !== 0) this.dir = dir;
+    this.ceilingMisses = this.sev >= 10 && !detected ? this.ceilingMisses + 1 : 0;
     this.log.push(entry);
     this.sev = Math.max(1, Math.min(10, this.sev + delta));
   }
 
-  isDone(target) { return this.reversals.length >= target; }
+  isDone(target) { return this.atCeiling() || this.reversals.length >= target; }
 
   canRetire() {
     return this.trials >= CONFIG.DROP_AFTER_TRIALS
@@ -144,7 +155,7 @@ export class Session {
     const toDeficiency = run => ({
       axis: run.axis,
       detection: run.estimate(),
-      sev: Math.max(0, run.estimate() - 1),
+      sev: Math.max(0, Math.min(10, run.estimate() - 1)),
       trials: run.trials,
       reversals: run.reversals.length,
       retired: run.retired,
