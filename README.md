@@ -160,8 +160,7 @@ looks like to you, because it would have to travel through someone else's eyes.
 And it depends on two screens, not one. You calibrate on yours; the people you
 show it to look on theirs, with auto-brightness and night mode and a "vivid"
 display profile. This is the real unsolved weakness of the project, and it gets
-worse the more people use it. We warn, we offer a gamma check, and we cannot
-fix it.
+worse the more people use it. We warn, and we cannot fix it.
 
 ## Prior art
 
