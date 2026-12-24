@@ -123,15 +123,19 @@ function render() {
   const gap = Math.round((1 - sev / 10) * 100);
   /* At severity 0 nothing was missed: no deficiency is named, and the line
      under the severity says what this page is not, rather than promising a
-     normal vision. */
-  const kind = sev >= 10 ? "result.dichromatic" : sev > 0 ? "result.anomalous" : "result.none_sub";
+     normal vision. Nor does the result point at anything: no cone, no gap to
+     a simulator's deficiency, and no note on the axis (see below). */
+  const missed = sev > 0;
+  const kind = sev >= 10 ? "result.dichromatic" : missed ? "result.anomalous" : "result.none_sub";
   $("#verdict").innerHTML =
-    `<div><dt>${i18n.t(sev > 0 ? "result.primary" : "result.none_label")}</dt><dd>${label}` +
-    `<small>${i18n.t("axis." + axis + "_cone")}</small></dd></div>` +
+    `<div><dt>${i18n.t(missed ? "result.primary" : "result.none_label")}</dt><dd>${label}` +
+    (missed ? `<small>${i18n.t("axis." + axis + "_cone")}</small>` : "") + `</dd></div>` +
     `<div><dt>${i18n.t("result.severity")}</dt><dd>${i18n.formatSeverity(sev)}` +
     `<small>${i18n.t(kind)}</small></dd></div>` +
-    `<div><dt>${i18n.t("result.gap_label")}</dt><dd>${gap}&thinsp;%` +
-    `<small>${i18n.t("result.gap_sub")}</small></dd></div>`;
+    (missed
+      ? `<div><dt>${i18n.t("result.gap_label")}</dt><dd>${gap}&thinsp;%` +
+        `<small>${i18n.t("result.gap_sub")}</small></dd></div>`
+      : "");
   $("#code").textContent = code;
   $("#show").href = "view.html#p=" + code;
   link = viewLink(code);
@@ -139,8 +143,10 @@ function render() {
   $("#link").hidden = true;
   $("#linkmsg").textContent = "";
   $("#share").hidden = typeof navigator.share !== "function";
-  $("#outnote").textContent = lumResult && !lumResult.confident
-    ? i18n.t("lum.undecided") : i18n.t("result.axis_from_luminance");
+  $("#outnote").textContent = !missed ? ""
+    : lumResult && !lumResult.confident
+      ? i18n.t("lum.undecided") : i18n.t("result.axis_from_luminance");
+  $("#outnote").hidden = !missed;
   show("#s-out");
   $("#step").textContent = "";
 }
