@@ -149,11 +149,13 @@ footer a{color:var(--blue)}
 .p-measure .zone.on{background:#fff;border-color:rgba(26,26,26,.75);font-weight:600}
 .p-measure .zone i{width:12px;height:12px;border-radius:50%;border:1.5px solid #1A1A1A;flex:none}
 .p-measure .zone[data-z="sure"] i{background:#1A1A1A}
-.p-measure .verdict{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--panel);margin:16px 0 0}
-.p-measure .verdict div{padding:15px 17px;border-right:1px solid var(--line-soft)}
-.p-measure .verdict div:last-child{border-right:none}
+/* A column holds the longest name ("Deutéranomalie", "Deuteranopia") whole;
+   narrower, the cells stack, so a name never runs over the number beside it.
+   The 1px gap draws the rules, between columns or between stacked rows. */
+.p-measure .verdict{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:1px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--line-soft);margin:16px 0 0}
+.p-measure .verdict div{padding:15px 17px;min-width:0;background:var(--panel)}
 .p-measure .verdict dt{font-size:9.5px;letter-spacing:.13em;text-transform:uppercase;color:var(--muted);font-weight:600;margin-bottom:5px}
-.p-measure .verdict dd{margin:0;font-family:var(--disp);font-weight:600;font-size:24px;line-height:1.1}
+.p-measure .verdict dd{margin:0;font-family:var(--disp);font-weight:600;font-size:24px;line-height:1.1;overflow-wrap:break-word;hyphens:auto}
 .p-measure .verdict dd small{display:block;font-family:var(--sans);font-size:12.5px;font-weight:400;color:var(--muted);margin-top:3px;line-height:1.4}
 .p-measure pre{margin:0;font-family:var(--mono);font-size:17px;letter-spacing:.06em;background:var(--panel);border:1px dashed var(--line);border-radius:10px;padding:14px;user-select:all;color:var(--ink)}
 .p-measure .lab{font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}

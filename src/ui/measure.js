@@ -23,6 +23,7 @@ import { makeTrial } from "../core/stimulus.js";
 import { toCss } from "../core/color.js";
 import { encode, viewLink } from "../core/profile.js";
 import * as i18n from "../i18n/i18n.js";
+import { axisNameKey } from "./axis-name.js";
 
 const $ = s => document.querySelector(s);
 const $$ = s => Array.from(document.querySelectorAll(s));
@@ -118,7 +119,7 @@ function sevDone() {
 function render() {
   const profile = { primary: { axis, sev } };
   const code = encode(profile);
-  const label = i18n.t("axis." + axis);
+  const label = i18n.t(axisNameKey({ axis, sev }));
   const gap = Math.round((1 - sev / 10) * 100);
   $("#verdict").innerHTML =
     `<div><dt>${i18n.t("result.primary")}</dt><dd>${label}` +
