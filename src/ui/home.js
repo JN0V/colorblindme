@@ -10,9 +10,19 @@
 import { fromHash } from "../core/profile.js";
 import * as i18n from "../i18n/i18n.js";
 
-if (fromHash()) {
+/** Send the page on to the viewer when its address holds a usable code;
+    say whether it did. The language and the fragment go along unchanged. */
+function followLink() {
+  if (!fromHash()) return false;
   location.replace("view.html" + location.search + location.hash);
-} else {
+  return true;
+}
+
+/* A link pasted into the same tab over the open home page changes only the
+   fragment: the page does not load again, so it has to read it again. */
+window.addEventListener("hashchange", followLink);
+
+if (!followLink()) {
   (async () => {
     await i18n.load(i18n.negotiate());
     const picker = document.querySelector("#lang");
