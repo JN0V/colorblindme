@@ -21,6 +21,7 @@ import { applyMatrixToImageData } from "../core/color.js";
 import { fromHash, decode, encode, toShareURL, PRESETS } from "../core/profile.js";
 import * as i18n from "../i18n/i18n.js";
 import { drawScene } from "./scene.js";
+import { axisNameKey } from "./axis-name.js";
 
 const $ = s => document.querySelector(s);
 const $$ = s => Array.from(document.querySelectorAll(s));
@@ -336,14 +337,22 @@ function applyProfile(p, { remember = true } = {}) {
   render();
 }
 function paintProfile() {
-  const p = state.profile, axis = i18n.t("axis." + p.primary.axis);
-  $("#who").innerHTML = `${i18n.t("view.profile")} <b>${axis}</b> <code>${encode(p)}</code>`;
+  const p = state.profile;
+  // Each axis is named by its own severity: a second axis at 0.5 is an
+  // anomaly even when the first is at 1.0, and the other way round.
+  const second = p.secondary
+    ? ` <span>· ${i18n.t("result.secondary")} ${i18n.t(axisNameKey(p.secondary))}</span>` : "";
+  $("#who").innerHTML = `${i18n.t("view.profile")} <b>${i18n.t(axisNameKey(p.primary))}</b>` +
+    ` <code>${encode(p)}</code>${second}`;
   $(".tag.r").textContent = i18n.t("view.theirs");
   $(".tag.l").textContent = i18n.t("view.yours");
   const measured = state.severity === p.primary.sev;
   $("#sevval").innerHTML = i18n.formatSeverity(state.severity) +
     (measured ? ` <em>· ${i18n.t("view.measured")}</em>` : "");
-  $("#capmid").textContent = `${axis} · ${i18n.formatSeverity(state.severity)}`;
+  // The caption names the severity it shows, the slider's, so the name
+  // and the number beside it never contradict each other.
+  const shown = i18n.t(axisNameKey({ axis: p.primary.axis, sev: state.severity }));
+  $("#capmid").textContent = `${shown} · ${i18n.formatSeverity(state.severity)}`;
 }
 
 /* ---------- language, swapped in place ---------- */
