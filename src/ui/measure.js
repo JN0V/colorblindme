@@ -95,6 +95,11 @@ function confAt(x, y) {
   const d = Math.hypot(x - (r.left + r.width / 2), y - (r.top + r.height / 2));
   return d / Math.hypot(r.width / 2, r.height / 2) > 0.61 ? "sure" : "hint";
 }
+/* A click with no pointer behind it (Enter or Space on a focused square, a
+   screen reader's activation) has no place on the square: its coordinates
+   are all 0, which would read as the far corner, "obvious". Such an answer
+   carries no confidence, so it counts as hesitant, never as obvious. */
+const confOf = e => (e.detail === 0 ? "hint" : confAt(e.clientX, e.clientY));
 const markZone = z => $$(".zone").forEach(el => el.classList.toggle("on", el.dataset.z === z));
 function sevAnswer(i, conf) {
   if (!stairTrial) return;
@@ -190,7 +195,7 @@ function paint() {
   $$(".swatch2").forEach(s => s.addEventListener("click", () => lumAnswer(+s.dataset.i)));
   $("#lumsame").addEventListener("click", () => lumAnswer("same"));
   $$(".patch").forEach(p => {
-    p.addEventListener("click", e => sevAnswer(+p.dataset.i, confAt(e.clientX, e.clientY)));
+    p.addEventListener("click", e => sevAnswer(+p.dataset.i, confOf(e)));
     p.addEventListener("mousemove", e => { if (stairTrial) markZone(confAt(e.clientX, e.clientY)); });
     p.addEventListener("mouseleave", () => { if (stairTrial) markZone(null); });
   });
