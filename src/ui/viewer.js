@@ -21,7 +21,7 @@ import { applyMatrixToImageData } from "../core/color.js";
 import { fromHash, decode, encode, toShareURL, PRESETS } from "../core/profile.js";
 import * as i18n from "../i18n/i18n.js";
 import { drawScene } from "./scene.js";
-import { axisNameKey } from "./axis-name.js";
+import { axisNameKey, visionNameKey } from "./axis-name.js";
 
 const $ = s => document.querySelector(s);
 const $$ = s => Array.from(document.querySelectorAll(s));
@@ -339,10 +339,11 @@ function applyProfile(p, { remember = true } = {}) {
 function paintProfile() {
   const p = state.profile;
   // Each axis is named by its own severity: a second axis at 0.5 is an
-  // anomaly even when the first is at 1.0, and the other way round.
+  // anomaly even when the first is at 1.0, and the other way round. A first
+  // axis at 0 names no deficiency: "No difference missed" stands in its place.
   const second = p.secondary
     ? ` <span>· ${i18n.t("result.secondary")} ${i18n.t(axisNameKey(p.secondary))}</span>` : "";
-  $("#who").innerHTML = `${i18n.t("view.profile")} <b>${i18n.t(axisNameKey(p.primary))}</b>` +
+  $("#who").innerHTML = `${i18n.t("view.profile")} <b>${i18n.t(visionNameKey(p.primary))}</b>` +
     ` <code>${encode(p)}</code>${second}`;
   $(".tag.r").textContent = i18n.t("view.theirs");
   $(".tag.l").textContent = i18n.t("view.yours");
@@ -350,8 +351,12 @@ function paintProfile() {
   $("#sevval").innerHTML = i18n.formatSeverity(state.severity) +
     (measured ? ` <em>· ${i18n.t("view.measured")}</em>` : "");
   // The caption names the severity it shows, the slider's, so the name
-  // and the number beside it never contradict each other.
-  const shown = i18n.t(axisNameKey({ axis: p.primary.axis, sev: state.severity }));
+  // and the number beside it never contradict each other. "No difference
+  // missed" is a result's words, not a simulation's: it stands in the
+  // caption only for a result measured at 0, so a measured deficiency
+  // dragged down to 0 keeps its axis name, as before.
+  const nameKey = p.primary.sev > 0 ? axisNameKey : visionNameKey;
+  const shown = i18n.t(nameKey({ axis: p.primary.axis, sev: state.severity }));
   $("#capmid").textContent = `${shown} · ${i18n.formatSeverity(state.severity)}`;
 }
 

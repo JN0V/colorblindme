@@ -23,7 +23,7 @@ import { makeTrial } from "../core/stimulus.js";
 import { toCss } from "../core/color.js";
 import { encode, viewLink } from "../core/profile.js";
 import * as i18n from "../i18n/i18n.js";
-import { axisNameKey } from "./axis-name.js";
+import { visionNameKey } from "./axis-name.js";
 
 const $ = s => document.querySelector(s);
 const $$ = s => Array.from(document.querySelectorAll(s));
@@ -119,13 +119,17 @@ function sevDone() {
 function render() {
   const profile = { primary: { axis, sev } };
   const code = encode(profile);
-  const label = i18n.t(axisNameKey({ axis, sev }));
+  const label = i18n.t(visionNameKey({ axis, sev }));
   const gap = Math.round((1 - sev / 10) * 100);
+  /* At severity 0 nothing was missed: no deficiency is named, and the line
+     under the severity says what this page is not, rather than promising a
+     normal vision. */
+  const kind = sev >= 10 ? "result.dichromatic" : sev > 0 ? "result.anomalous" : "result.none_sub";
   $("#verdict").innerHTML =
-    `<div><dt>${i18n.t("result.primary")}</dt><dd>${label}` +
+    `<div><dt>${i18n.t(sev > 0 ? "result.primary" : "result.none_label")}</dt><dd>${label}` +
     `<small>${i18n.t("axis." + axis + "_cone")}</small></dd></div>` +
     `<div><dt>${i18n.t("result.severity")}</dt><dd>${i18n.formatSeverity(sev)}` +
-    `<small>${sev >= 10 ? i18n.t("result.dichromatic") : i18n.t("result.anomalous")}</small></dd></div>` +
+    `<small>${i18n.t(kind)}</small></dd></div>` +
     `<div><dt>${i18n.t("result.gap_label")}</dt><dd>${gap}&thinsp;%` +
     `<small>${i18n.t("result.gap_sub")}</small></dd></div>`;
   $("#code").textContent = code;
