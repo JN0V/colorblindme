@@ -30,6 +30,9 @@ Early, but both paths run, in English and French. You
 [measure your vision](https://jn0v.github.io/colorblindme/measure.html) and get
 a code; whoever opens its link points a camera and drags the divider.
 
+The page measures one axis today, protan or deutan. Tritan, the secondary axis
+and reaction time, described below, are not in the page yet.
+
 Known gap, stated because it is the interesting one: the axis screening built
 on chromatic discrimination was measured picking the WRONG axis on the first
 real observer. Protan and deutan confusion lines sit 24 degrees apart in the
