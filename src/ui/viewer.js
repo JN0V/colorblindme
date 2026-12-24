@@ -406,14 +406,30 @@ async function boot() {
   });
   applyLanguage();
 
+  showLink();
+  fit();
+  window.addEventListener("resize", () => placeDivider());
+  /* A second link pasted into the same tab changes only the fragment: the
+     page does not reload, so it has to read the code again. The page's own
+     writes (a typed code, a preset) go through history.replaceState, which
+     fires no hashchange, so they are never applied twice. */
+  window.addEventListener("hashchange", () => showLink());
+}
+
+/** Show the vision the address carries, or the presets and the message a link
+    without a usable code gets. Only the vision changes: the photo or the
+    camera in use stays. */
+function showLink() {
   const shared = fromHash();
-  if (shared) { applyProfile(shared, { remember: false }); }
-  else {
+  if (shared) {
+    /* The message of a link with no code no longer applies once a good one
+       comes; any other message (the camera's, say) is left as it is. */
+    if (state.note?.keys[0] === "view.nocode") setNote(null);
+    applyProfile(shared, { remember: false });
+  } else {
     applyProfile(PRESETS[0].profile, { remember: false });
     $("#sheet").hidden = false;
     setNote("view.nocode", "warn");
   }
-  fit();
-  window.addEventListener("resize", () => placeDivider());
 }
 boot();
