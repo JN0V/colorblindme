@@ -7,6 +7,8 @@ checked: aa4daf1
 **Calibrate a colour-blindness simulation to one person's actual vision, then
 share it as a link.**
 
+**Try it: <https://jn0v.github.io/colorblindme/>**
+
 Every colour-blindness simulator on the web shows the same thing: full
 dichromacy. But roughly three colour-blind people in four are *anomalous
 trichromats* — they still discriminate red and green, just less well. So the
@@ -24,10 +26,12 @@ Runs entirely in the browser. No server, no account, no build step.
 
 ## Status
 
-Early, but path 2 runs. The viewer — open a link, point a camera, drag the
-divider — is implemented in `src/ui/` with both locales. The measurement
-interface (path 1) is not built yet; measurements are currently taken in a
-separate prototype and pasted in as a code.
+Early, but both paths run, in English and French. You
+[measure your vision](https://jn0v.github.io/colorblindme/measure.html) and get
+a code; whoever opens its link points a camera and drags the divider.
+
+The page measures one axis today, protan or deutan. Tritan, the secondary axis
+and reaction time, described below, are not in the page yet.
 
 Known gap, stated because it is the interesting one: the axis screening built
 on chromatic discrimination was measured picking the WRONG axis on the first
@@ -156,8 +160,7 @@ looks like to you, because it would have to travel through someone else's eyes.
 And it depends on two screens, not one. You calibrate on yours; the people you
 show it to look on theirs, with auto-brightness and night mode and a "vivid"
 display profile. This is the real unsolved weakness of the project, and it gets
-worse the more people use it. We warn, we offer a gamma check, and we cannot
-fix it.
+worse the more people use it. We warn, and we cannot fix it.
 
 ## Prior art
 
