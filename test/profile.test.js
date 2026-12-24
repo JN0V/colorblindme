@@ -2,7 +2,7 @@
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 
-import { encode, decode, fromHash, toShareURL } from "../src/core/profile.js";
+import { encode, decode, fromHash, toShareURL, viewLink } from "../src/core/profile.js";
 
 describe("vision codes", () => {
   test("a profile becomes the code of the README, and back", () => {
@@ -28,6 +28,33 @@ describe("vision codes", () => {
 
     assert.equal(url, "https://example.org/view.html?lang=fr#p=CBM1-D5");
     assert.deepEqual(fromHash(new URL(url).hash), { primary: { axis: "deut", sev: 5 } });
+  });
+});
+
+// The link the result of the measurement offers to copy or share (#34): built
+// from the code and the address of the measurement page itself.
+describe("the link of a measured vision", () => {
+  test("on the live site, the viewer beside the page, the code in its fragment", () => {
+    assert.equal(viewLink("CBM1-D10", "https://jn0v.github.io/colorblindme/measure.html"),
+      "https://jn0v.github.io/colorblindme/view.html#p=CBM1-D10");
+  });
+
+  test("on a local server, the link stays on that server", () => {
+    assert.equal(viewLink("CBM1-D5-P2", "http://localhost:8000/measure.html"),
+      "http://localhost:8000/view.html#p=CBM1-D5-P2");
+    assert.equal(viewLink("CBM1-D5", "http://192.168.1.20:8080/colorblindme/"),
+      "http://192.168.1.20:8080/colorblindme/view.html#p=CBM1-D5");
+  });
+
+  test("the page's language choice and fragment stay behind", () => {
+    assert.equal(viewLink("CBM1-D10", "https://jn0v.github.io/colorblindme/measure.html?lang=fr#x"),
+      "https://jn0v.github.io/colorblindme/view.html#p=CBM1-D10");
+  });
+
+  test("the link opens on the same vision", () => {
+    const link = viewLink("CBM1-D5-P2", "https://jn0v.github.io/colorblindme/measure.html");
+    assert.deepEqual(fromHash(new URL(link).hash), decode("CBM1-D5-P2"));
+    assert.deepEqual(decode(link), decode("CBM1-D5-P2"));
   });
 });
 
