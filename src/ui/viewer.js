@@ -416,15 +416,19 @@ async function boot() {
   window.addEventListener("hashchange", () => showLink());
 }
 
+/** The messages that speak of the vision shown, which a good link ends. */
+const VISION_NOTES = ["view.nocode", "load.preset_warning", "load.invalid"];
+
 /** Show the vision the address carries, or the presets and the message a link
     without a usable code gets. Only the vision changes: the photo or the
     camera in use stays. */
 function showLink() {
   const shared = fromHash();
   if (shared) {
-    /* The message of a link with no code no longer applies once a good one
-       comes; any other message (the camera's, say) is left as it is. */
-    if (state.note?.keys[0] === "view.nocode") setNote(null);
+    /* The messages about the vision shown (a link with no code, a preset
+       being an average, a code refused) no longer apply once a good link
+       comes; any other message (the camera's or a photo's) is left as it is. */
+    if (VISION_NOTES.includes(state.note?.keys[0])) setNote(null);
     applyProfile(shared, { remember: false });
   } else {
     applyProfile(PRESETS[0].profile, { remember: false });
