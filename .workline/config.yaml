@@ -9,9 +9,12 @@ routing:
     issue: [product-owner, tester, developer]
 # Each role's autonomy unless it sets its own: cautious, normal or enterprising; the merge keeps merge: {autonomy: …}. https://github.com/JN0V/workline/blob/v1.0.0-rc.5/docs/autonomy.md#what-each-level-changes
 autonomy: normal
-# pages.yml deploys the site on each push to main: every pull request waits
-# for the maintainer's workline:accepted label.
-merge: {autonomy: cautious}
+# Normal: the line's own fix of a reproduced bug, docs changes and records
+# merge with no label once the checks are green and the review passed, and
+# pages.yml puts them online. The rest waits for the owner's
+# workline:accepted: features, tasks, CI and this file. A revert sends its
+# kind back to the owner's yes.
+merge: {autonomy: normal}
 roles:
   tester:
     settings:

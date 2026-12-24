@@ -11,9 +11,11 @@ permissions:
   pages: write
   id-token: write
 
+# One group a pull request, one for main: a pull request never cancels
+# another's checks, nor the site's deployment.
 concurrency:
-  group: pages
-  cancel-in-progress: true
+  group: pages-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   check:
@@ -24,6 +26,11 @@ jobs:
         run: python3 scripts/check_i18n.py
       - name: Page keys and selectors resolve
         run: python3 scripts/check_ui.py
+      # The line's acceptance tests are red until the fix is written: their own
+      # Draft skips them, the fix's pull request runs them.
+      - name: Tests
+        if: ${{ !startsWith(github.head_ref, 'workline/tester/') }}
+        run: node --test
 
   # Skipped while the repository is private: Pages needs a paid plan there, and
   # a job that fails on every push trains people to ignore the red cross. This
