@@ -351,8 +351,12 @@ function paintProfile() {
   $("#sevval").innerHTML = i18n.formatSeverity(state.severity) +
     (measured ? ` <em>· ${i18n.t("view.measured")}</em>` : "");
   // The caption names the severity it shows, the slider's, so the name
-  // and the number beside it never contradict each other.
-  const shown = i18n.t(visionNameKey({ axis: p.primary.axis, sev: state.severity }));
+  // and the number beside it never contradict each other. "No difference
+  // missed" is a result's words, not a simulation's: it stands in the
+  // caption only for a result measured at 0, so a measured deficiency
+  // dragged down to 0 keeps its axis name, as before.
+  const nameKey = p.primary.sev > 0 ? axisNameKey : visionNameKey;
+  const shown = i18n.t(nameKey({ axis: p.primary.axis, sev: state.severity }));
   $("#capmid").textContent = `${shown} · ${i18n.formatSeverity(state.severity)}`;
 }
 
