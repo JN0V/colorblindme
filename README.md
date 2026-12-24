@@ -59,7 +59,9 @@ Two properties make it a measurement rather than a quiz:
 
 Confidence travels in the same gesture: where you click inside a square says
 how sure you were — out at the corner means obvious, in near the middle means
-hesitant — and a button in the centre means you see nothing at all. Reaction
+hesitant — and a button in the centre means you see nothing at all. A square
+chosen by keyboard (Enter or Space) has no place on it, so it counts as
+hesitant, never as obvious. Reaction
 time is logged alongside as an independent check on that judgement.
 
 Three staircases, one per confusion axis, run interleaved in a single pass; an
