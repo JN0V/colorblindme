@@ -92,6 +92,14 @@
       <p class="small" data-i18n="result.code_hint"></p>
     </div>
     <div class="row">
+      <button class="btn" id="copy" type="button" data-i18n="result.copy"></button>
+      <button class="btn" id="share" type="button" data-i18n="result.share" hidden></button>
+    </div>
+    <div class="codein" style="margin-top:10px">
+      <input id="link" type="text" readonly hidden data-i18n-attr="aria-label:result.link">
+    </div>
+    <p class="small" id="linkmsg" role="status" aria-live="polite"></p>
+    <div class="row">
       <a class="btn" id="show" href="view.html" data-i18n="result.show"></a>
       <button class="btn ghost" id="again" type="button" data-i18n="result.again"></button>
     </div>

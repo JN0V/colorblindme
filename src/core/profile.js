@@ -113,6 +113,20 @@ export function toShareURL(profile, base = location.href) {
   return url.toString();
 }
 
+/**
+ * The link to send for a code: the viewer beside the page it is built on, the
+ * code in its fragment. Built from the page's own address, so it holds on the
+ * live site, in a sub-folder, and on a local server alike; the page's query
+ * (?lang=…) and fragment stay behind, the receiver's language is their own.
+ * @param {string} code e.g. "CBM1-D10"
+ * @param {string} [page] the address of the page the link is made on
+ */
+export function viewLink(code, page = location.href) {
+  const url = new URL("view.html", page);
+  url.hash = new URLSearchParams({ p: code }).toString();
+  return url.href;
+}
+
 /** Presets offered when nobody has a code to share. Approximations, labelled as such. */
 export const PRESETS = [
   { id: "deut-mid", profile: { primary: { axis: "deut", sev: 5 } } },
