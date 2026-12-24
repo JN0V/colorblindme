@@ -51,6 +51,10 @@ export function encode(profile) {
 // hyphens, figure dash, en and em dashes, horizontal bar and minus sign.
 const DASHES = /[\u2010-\u2015\u2212]/g;
 
+// A link without its scheme ("localhost:8000/?lang=fr#p=…"): a host, an
+// optional port, then a path or a query, then a fragment.
+const SCHEMELESS_LINK = /^[a-z\d-]+(?:\.[a-z\d-]+)*(?::\d+)?[/?][^#]*#/i;
+
 /**
  * Parse a code. Tolerant of what humans actually type or paste: lower case,
  * spaces, the version prefix left off, long dashes for hyphens, the full stop
@@ -66,6 +70,10 @@ export function decode(code) {
     const hash = text.indexOf("#");
     if (hash < 0) return null;
     text = text.slice(hash + 1);
+  } else if (SCHEMELESS_LINK.test(text)) {
+    // The same link with its "https://" lost on the way: a host, maybe a
+    // port, then a path or a query, then the fragment that holds the code.
+    text = text.slice(text.indexOf("#") + 1);
   }
   if (text.startsWith("#")) text = text.slice(1);
   const p = /^(?:.*&)?p=([^&]*)/i.exec(text);
