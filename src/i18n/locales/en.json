@@ -73,7 +73,7 @@
     "dichromatic": "Full dichromacy",
     "gap": "Your severity is {factor} times lower than what standard simulators show. That gap is exactly what makes people say \"oh, you poor thing\".",
     "code": "Your vision code",
-    "code_hint": "The code travels inside the link: the people you send it to just open it and see. Nothing to install, no account.",
+    "code_hint": "The app sends nothing, but anyone who has this link can read your type of colour vision and its severity in it. Whoever you send it to just opens it and sees: nothing to install, no account.",
     "copy": "Copy the link",
     "share": "Share the link",
     "link": "The link to send",

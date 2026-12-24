@@ -73,7 +73,7 @@
     "dichromatic": "Dichromatie complète",
     "gap": "Votre sévérité est {factor} fois plus faible que le réglage des simulateurs courants. C'est exactement l'écart qui fait dire à vos proches « mon pauvre ».",
     "code": "Votre code de vision",
-    "code_hint": "Le code tient dans l'adresse du lien : vos proches ouvrent, ils voient. Rien à installer, rien à créer.",
+    "code_hint": "L'appli n'envoie rien, mais quiconque a ce lien peut y lire votre type de vision des couleurs et sa sévérité. Vos proches ouvrent, ils voient : rien à installer, rien à créer.",
     "copy": "Copier le lien",
     "share": "Partager le lien",
     "link": "Le lien à envoyer",
