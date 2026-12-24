@@ -21,7 +21,7 @@ import { LuminanceSession, STIMULI } from "../core/luminance.js";
 import { Session } from "../core/staircase.js";
 import { makeTrial } from "../core/stimulus.js";
 import { toCss } from "../core/color.js";
-import { encode } from "../core/profile.js";
+import { encode, viewLink } from "../core/profile.js";
 import * as i18n from "../i18n/i18n.js";
 
 const $ = s => document.querySelector(s);
@@ -124,10 +124,46 @@ function render() {
     `<small>${i18n.t("result.gap_sub")}</small></dd></div>`;
   $("#code").textContent = code;
   $("#show").href = "view.html#p=" + code;
+  link = viewLink(code);
+  $("#link").value = link;
+  $("#link").hidden = true;
+  $("#linkmsg").textContent = "";
+  $("#share").hidden = typeof navigator.share !== "function";
   $("#outnote").textContent = lumResult && !lumResult.confident
     ? i18n.t("lum.undecided") : i18n.t("result.axis_from_luminance");
   show("#s-out");
   $("#step").textContent = "";
+}
+
+/* ---------- the link to send ---------- */
+let link = "";
+/* The clipboard first; where the browser refuses it (or has none, as on a
+   plain-http local server), the old copy command on the shown link; where
+   that fails too, the link stays shown and selected, to be copied by hand. */
+async function copyLink() {
+  const box = $("#link"), msg = $("#linkmsg");
+  try {
+    if (!navigator.clipboard?.writeText) throw new Error("no clipboard");
+    await navigator.clipboard.writeText(link);
+    msg.textContent = i18n.t("result.copied");
+    return;
+  } catch { /* falls back below */ }
+  box.value = link;
+  box.hidden = false;
+  box.focus();
+  box.select();
+  let copied = false;
+  try { copied = document.execCommand("copy"); } catch { copied = false; }
+  msg.textContent = i18n.t(copied ? "result.copied" : "result.copy_by_hand");
+}
+async function shareLink() {
+  try {
+    await navigator.share({ title: i18n.t("app.name"), url: link });
+  } catch (e) {
+    // Closing the share sheet is a choice, not a failure; any other refusal
+    // falls back to the copy.
+    if (e?.name !== "AbortError") await copyLink();
+  }
 }
 
 /* ---------- wiring ---------- */
@@ -159,6 +195,8 @@ function paint() {
     p.addEventListener("mouseleave", () => { if (stairTrial) markZone(null); });
   });
   $("#dunno").addEventListener("click", () => sevAnswer(-1, "guess"));
+  $("#copy").addEventListener("click", copyLink);
+  $("#share").addEventListener("click", shareLink);
   $("#again").addEventListener("click", () => { axis = sev = lumResult = null; show("#s-intro"); });
 
   paint();
