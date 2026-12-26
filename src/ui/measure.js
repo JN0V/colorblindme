@@ -147,6 +147,9 @@ function render() {
     : lumResult && !lumResult.confident
       ? i18n.t("lum.undecided") : i18n.t("result.axis_from_luminance");
   $("#outnote").hidden = !missed;
+  /* What the measurement does not tell shows with every result; the line on
+     the protan's luminance only where a protan deficiency is named. */
+  $("#limit-protan").hidden = !(missed && axis === "prot");
   show("#s-out");
   $("#step").textContent = "";
 }
