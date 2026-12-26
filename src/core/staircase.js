@@ -45,6 +45,10 @@ export const CONFIG = {
   // cannot step above 10, so those misses never reverse and would otherwise
   // run the pass to MAX_TRIALS. Such an axis is reported as severity 10.
   CEILING_MISSES: 4,
+  // Its mirror at the bottom: detections in a row, each shown at strength 1,
+  // that end an axis there. A detection at 1 cannot step down, so it never
+  // reverses either. Such an axis is reported as detection 1, severity 0.
+  FLOOR_HITS: 4,
 };
 
 /** @typedef {"sure"|"hint"|"guess"} Confidence */
@@ -60,15 +64,21 @@ class AxisRun {
     this.log = [];
     this.retired = false;
     this.ceilingMisses = 0;  // consecutive misses shown at full strength
+    this.floorHits = 0;      // consecutive detections shown at strength 1
   }
 
   /** Not detected even at full strength, CONFIG.CEILING_MISSES times running. */
   atCeiling() { return this.ceilingMisses >= CONFIG.CEILING_MISSES; }
 
+  /** Detected at the weakest strength, CONFIG.FLOOR_HITS times running. */
+  atFloor() { return this.floorHits >= CONFIG.FLOOR_HITS; }
+
   /** Mean of the last six reversals — the standard estimator. */
   estimate() {
     // Beyond the scale: detection lies above full strength, so sev = 10.
     if (this.atCeiling()) return CONFIG.START + 1;
+    // Seen even at the weakest strength, whatever reversals came before.
+    if (this.atFloor()) return 1;
     const use = this.reversals.slice(-6);
     return use.length ? Math.round(use.reduce((a, b) => a + b, 0) / use.length) : this.sev;
   }
@@ -89,11 +99,12 @@ class AxisRun {
     }
     if (dir !== 0) this.dir = dir;
     this.ceilingMisses = this.sev >= 10 && !detected ? this.ceilingMisses + 1 : 0;
+    this.floorHits = this.sev <= 1 && detected ? this.floorHits + 1 : 0;
     this.log.push(entry);
     this.sev = Math.max(1, Math.min(10, this.sev + delta));
   }
 
-  isDone(target) { return this.atCeiling() || this.reversals.length >= target; }
+  isDone(target) { return this.atCeiling() || this.atFloor() || this.reversals.length >= target; }
 
   canRetire() {
     return this.trials >= CONFIG.DROP_AFTER_TRIALS
