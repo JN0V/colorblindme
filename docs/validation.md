@@ -1,6 +1,7 @@
 <!-- workline
 sources: [src/core/staircase.js, src/core/luminance.js, src/core/stimulus.js]
 checked: aa4daf1
+judged: 5d6ea68
 -->
 # Validation
 
