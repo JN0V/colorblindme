@@ -1,19 +1,31 @@
 // What the measurement does not tell, under the result (measure.html).
 // Same stand-in approach as measure-axis-name.test.js and
-// measure-no-difference.test.js: no browser, no camera. A small fake page is
-// built from the start tags of measure.html, measure.js is imported into it,
-// and the measurement is answered by pressing its own buttons until the
-// result shows. The section's heading and list items are then read on the
-// page, as the person sees them: their text, and whether they are hidden.
+// measure-no-difference.test.js: no browser, no camera. A small fake page
+// is built from the tags of measure.html, each element knowing the element
+// around it, measure.js is imported into it, and the measurement is
+// answered by pressing its own buttons until the result shows. The section
+// is the part of #s-out after the row holding #show and #again; its title
+// and lines are read there, as the person sees them: a line hidden (hidden,
+// or display none), or inside anything hidden, is not read.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { luminanceAt } from "../src/core/luminance.js";
 
 const root = new URL("../", import.meta.url);
 const measureURL = new URL("src/ui/measure.js", root);
 const page = readFileSync(new URL("measure.html", root), "utf-8");
 const EN = JSON.parse(readFileSync(new URL("src/i18n/locales/en.json", root), "utf-8")).limits;
 const FR = JSON.parse(readFileSync(new URL("src/i18n/locales/fr.json", root), "utf-8")).limits;
+const UNDECIDED = JSON.parse(readFileSync(new URL("src/i18n/locales/en.json", root), "utf-8")).lum.undecided;
+const FROM_LUMINANCE = JSON.parse(readFileSync(new URL("src/i18n/locales/en.json", root), "utf-8")).result.axis_from_luminance;
+
+// The page with its comments blanked out, positions kept.
+const markup = page.replace(/<!--[\s\S]*?-->/g, c => " ".repeat(c.length));
+// Where, in measure.html, the section must stand: after #again.
+const AGAIN_AT = markup.search(/<[^>]*\bid="again"/);
+const VOID = new Set(["area", "base", "br", "col", "embed", "hr", "img", "input", "link",
+  "meta", "param", "source", "track", "wbr"]);
 
 const realSetTimeout = globalThis.setTimeout;
 const realRandom = Math.random;
@@ -31,21 +43,29 @@ function seeded(seed) {
   };
 }
 
+// The grey level the page paints for a rung of the lightness ladder.
+function greyB(i) {
+  const v = Math.max(0, Math.min(1, luminanceAt(i)));
+  const s = v <= 0.0031308 ? v * 12.92 : 1.055 * Math.pow(v, 1 / 2.4) - 0.055;
+  return Math.round(s * 255);
+}
+
 // Opens measure.html in a stand-in browser and measures until the result shows.
-// lum: "same" answers "they look the same" (deutan); "protan" answers the red
-//   always darker than the grey and the green always lighter (protan).
-// sev: "full" answers "I can't tell" every time (severity 10); "none" picks
-//   the odd square at the corner of the grid, "it's obvious" (severity 0);
-//   a list gives each answer in turn, "odd" or "dunno".
+// lum: "same" answers "they look the same" (deutan found); "protan" the red
+//   always darker, the green always lighter (protan found); "undecided" the
+//   red matched one and a half rungs below the green, a ratio near 0.77,
+//   inside the undecided band (the axis falls back to deutan, a guess).
+// sev: "full" answers "I can't tell" every time (severity 10); "perfect"
+//   picks the odd square at the corner every time (severity 0).
 async function measured({ languages = ["en"], lum = "same", sev = "full" } = {}) {
   const all = [];
   const docListeners = {};
 
-  function makeElement(tag, attrs = {}) {
+  function makeElement(tag, attrs = {}, pos = undefined) {
     let html = "";
     const listeners = {};
     const el = {
-      tagName: String(tag).toUpperCase(), attrs: { ...attrs }, listeners,
+      tagName: String(tag).toUpperCase(), attrs: { ...attrs }, listeners, pos, parentEl: null,
       style: {}, value: attrs.value ?? "", checked: false, disabled: "disabled" in attrs,
       hidden: "hidden" in attrs, id: attrs.id ?? "", className: attrs.class ?? "",
       href: attrs.href ?? "", type: attrs.type ?? "", onclick: null,
@@ -100,10 +120,20 @@ async function measured({ languages = ["en"], lum = "same", sev = "full" } = {})
     return el;
   }
 
-  for (const m of page.matchAll(/<([a-zA-Z][\w-]*)\b([^>]*)>/g)) {
+  // Each element of the page, with the element it stands in.
+  const stack = [];
+  for (const m of markup.matchAll(/<(\/?)([a-zA-Z][\w-]*)\b([^>]*)>/g)) {
+    const tag = m[2].toLowerCase();
+    if (m[1]) {
+      const i = stack.map(e => e.tagName.toLowerCase()).lastIndexOf(tag);
+      if (i >= 0) stack.length = i;
+      continue;
+    }
     const attrs = {};
-    for (const a of m[2].matchAll(/([^\s="'/]+)(?:\s*=\s*"([^"]*)")?/g)) attrs[a[1]] = a[2] ?? "";
-    makeElement(m[1].toLowerCase(), attrs);
+    for (const a of m[3].matchAll(/([^\s="'/]+)(?:\s*=\s*"([^"]*)")?/g)) attrs[a[1]] = a[2] ?? "";
+    const el = makeElement(tag, attrs, m.index);
+    el.parentEl = stack.at(-1) ?? null;
+    if (!VOID.has(tag) && !/\/\s*$/.test(m[3])) stack.push(el);
   }
 
   function matches(el, sel) {
@@ -190,19 +220,27 @@ async function measured({ languages = ["en"], lum = "same", sev = "full" } = {})
     for (let i = 0; i < 300 && sevStep.hidden; i++) {
       if (lum === "same") {
         await press(query("#lumsame"));
-      } else {
+      } else if (lum === "protan") {
         const red = swatches.find(s => s.style.background === "rgb(255,0,0)");
         const green = swatches.find(s => s.style.background === "rgb(0,148,0)");
-        if (red) await press(swatches.find(s => s !== red));   // the grey looks lighter
-        else if (green) await press(green);                   // the green looks lighter
+        if (red) await press(swatches.find(s => s !== red));
+        else if (green) await press(green);
+      } else {
+        const colour = swatches.find(s =>
+          s.style.background === "rgb(255,0,0)" || s.style.background === "rgb(0,148,0)");
+        if (colour) {
+          const grey = swatches.find(s => s !== colour);
+          const b = Number(/rgb\((\d+)/.exec(grey.style.background)?.[1]);
+          const isRed = colour.style.background === "rgb(255,0,0)";
+          const greyLighter = b >= greyB(isRed ? 10 : 11);
+          await press(greyLighter ? grey : colour);
+        }
       }
       await tick();
     }
     const patches = selectAll(".patch");
     for (let n = 0; n < 300 && out.hidden; n++) {
-      const answer = Array.isArray(sev) ? sev[n] : sev === "full" ? "dunno" : "odd";
-      assert.ok(answer, `setup: the answers ran out at trial ${n + 1} before the result`);
-      if (answer === "dunno") {
+      if (sev === "full") {
         await press(query("#dunno"));
       } else {
         const odd = patches.find(p =>
@@ -218,37 +256,49 @@ async function measured({ languages = ["en"], lum = "same", sev = "full" } = {})
     globalThis.setTimeout = realSetTimeout;
     Math.random = realRandom;
   }
-  return { $: query, all };
-}
-
-// Measures to the given code, and reads the section: its heading and the
-// list items it shows (those not hidden), in the page's order.
-async function resultWith(options, code) {
-  const page = await measured(options);
-  const { $ } = page;
-  assert.equal($("#s-out").hidden, false, "setup: the measurement reached its result");
-  assert.equal($("#code").textContent, code, `setup: the result is ${code}`);
-  return { ...page, ...limitsOf(page) };
-}
-function limitsOf({ all }) {
-  const title = all.find(el => el.attrs["data-i18n"] === "limits.title");
-  const items = all.filter(el => el.tagName === "LI"
-    && /^limits\./.test(el.attrs["data-i18n"] ?? "") && !el.hidden);
-  return {
-    title,
-    keys: items.map(el => el.attrs["data-i18n"]),
-    texts: items.map(el => el.textContent),
+  const switchTo = async code => {
+    const picker = query("#lang");
+    for (const fn of picker.listeners.change ?? []) await fn({ target: { value: code }, currentTarget: picker });
+    await tick();
   };
+  return { query, all, switchTo };
 }
 
-const FIVE = ["limits.notdiag", "limits.confusion", "limits.notpoorer", "limits.screens", "limits.onenumber"];
-const SIX = ["limits.notdiag", "limits.confusion", "limits.notpoorer", "limits.screens", "limits.protan", "limits.onenumber"];
-
-// A moderate observer on one axis: sees the odd square down to strength 4,
-// misses it below. The staircase (start 10, step 2 then 1) settles its
-// reversals between 2 and 4, detection 3, so severity 2: neither 0 nor 10.
-const MODERATE = ["odd", "odd", "odd", "odd", "dunno", "odd", "dunno", "dunno",
-  "odd", "dunno", "odd", "dunno", "odd"];
+// The section as the person sees it, once the result shows with the given
+// code: its title, the lines shown in page order, and its items by key.
+// An element is shown only when neither it nor any element around it is
+// hidden (hidden, or display none).
+async function limitsFor(options, code) {
+  const m = await measured(options);
+  const $ = m.query;
+  const sOut = $("#s-out");
+  assert.equal(sOut.hidden, false, "setup: the measurement reached its result");
+  assert.equal($("#code").textContent, code, `setup: the result is ${code}`);
+  const shown = el => {
+    for (let e = el; e; e = e.parentEl) if (e.hidden || e.style.display === "none") return false;
+    return true;
+  };
+  const inOut = el => {
+    for (let e = el.parentEl; e; e = e.parentEl) if (e === sOut) return true;
+    return false;
+  };
+  const read = () => {
+    const below = m.all
+      .filter(el => el.pos > AGAIN_AT && inOut(el))
+      .sort((a, b) => a.pos - b.pos);
+    const title = below.find(el => el.attrs["data-i18n"] === "limits.title");
+    const items = below.filter(el => /^limits\./.test(el.attrs["data-i18n"] ?? "") && el !== title);
+    assert.ok(title, "the result has no section titled by limits.title under #show and #again");
+    assert.ok(shown(title), "the section's title is hidden, or stands in something hidden");
+    return {
+      title: title.textContent,
+      lines: items.filter(shown).map(el => el.textContent),
+      item: key => items.find(el => el.attrs["data-i18n"] === "limits." + key),
+      shown,
+    };
+  };
+  return { ...m, read };
+}
 
 // Shown with a result
 // Given a finished measurement with the result "Deuteranopia"
@@ -256,61 +306,25 @@ const MODERATE = ["odd", "odd", "odd", "odd", "dunno", "odd", "dunno", "dunno",
 // Then under the buttons a section titled "What this measurement does not
 // tell you" lists five lines, the first starting "This is not a diagnosis."
 // Clauses:
-//  - "Deuteranopia": "they look the same", then "I can't tell"; the code is
-//    checked to be CBM1-D10 (setup)
-//  - the section shows: its heading is not hidden and reads the English title
-//  - five lines: exactly five list items shown, the catalogue's five lines
-//    other than the protan one, in catalogue order, each in English
+//  - Deuteranopia: "they look the same", then "I can't tell" every time;
+//    the code is checked to be CBM1-D10 (setup)
+//  - under the buttons: the title and lines are read only from inside
+//    #s-out, after #again
+//  - shown: the title and each line count only when neither they nor
+//    anything around them is hidden
+//  - titled: the title reads exactly the English limits.title
+//  - five lines: exactly five lines shown, in catalogue order, the protan
+//    line not among them (deutan found)
 //  - the first starts "This is not a diagnosis."
-//  - under the buttons: the static check below
-// Cheapest wrong change: a heading with no list; the count refuses it.
-test("a Deuteranopia result shows the section titled What this measurement does not tell you, five lines", async () => {
-  const r = await resultWith({}, "CBM1-D10");
-  assert.ok(r.title, "no heading with the key limits.title on the page");
-  assert.equal(r.title.hidden, false, "the section's heading is hidden");
-  assert.equal(r.title.textContent, "What this measurement does not tell you");
-  assert.deepEqual(r.keys, FIVE);
-  assert.ok(r.texts[0].startsWith("This is not a diagnosis."), `the first line reads: ${r.texts[0]}`);
-  assert.deepEqual(r.texts, FIVE.map(k => EN[k.slice(7)]));
-});
-
-// Shown with a result: where the section stands in measure.html
-// Given measure.html
-// When its #s-out block is read
-// Then after the row holding #show and #again, a heading carries
-// data-i18n="limits.title", then a list with the class checks, then the six
-// items in catalogue order, the protan one carrying id="limit-protan", all
-// before #s-out ends.
-// Clauses:
-//  - under the buttons: the heading comes after #again's row closes
-//  - inside #s-out: everything before the section's </section>
-//  - a heading: an h1 to h6 tag carries limits.title
-//  - a list of class checks: between the heading and the first item
-//  - six keys in catalogue order, each on an <li>
-//  - the protan item carries id="limit-protan"
-// Cheapest wrong change: the section placed above the buttons; refused.
-test("measure.html holds the six limits keys in catalogue order after the buttons, inside #s-out", () => {
-  const start = page.indexOf('<section id="s-out"');
-  assert.ok(start >= 0, "setup: #s-out found");
-  const end = page.indexOf("</section>", start);
-  const block = page.slice(start, end);
-  const again = block.indexOf('id="again"');
-  assert.ok(again >= 0, "setup: #again found in #s-out");
-  const rowEnd = block.indexOf("</div>", again);
-  const head = /<h[1-6]\b[^>]*data-i18n="limits\.title"[^>]*>/.exec(block);
-  assert.ok(head, "no heading with data-i18n=\"limits.title\" inside #s-out");
-  assert.ok(head.index > rowEnd, "the heading is not after the row of #show and #again");
-  const list = /<[uo]l\b[^>]*class="[^"]*\bchecks\b[^"]*"[^>]*>/.exec(block.slice(head.index));
-  assert.ok(list, "no list with the class checks after the heading");
-  let at = head.index + list.index;
-  for (const key of SIX) {
-    const re = new RegExp(`<li\\b[^>]*data-i18n="${key.replace(".", "\\.")}"[^>]*>`, "g");
-    re.lastIndex = at;
-    const m = re.exec(block);
-    assert.ok(m, `${key} is not an item after the previous one inside #s-out`);
-    if (key === "limits.protan") assert.match(m[0], /\bid="limit-protan"/, "the protan item lacks id=\"limit-protan\"");
-    at = m.index + m[0].length;
-  }
+// Cheapest wrong change: the section placed above the result, or the lines
+// left untranslated keys; both are refused.
+test("a Deuteranopia result shows under the buttons the five lines of what the measurement does not tell", async () => {
+  const { read } = await limitsFor({}, "CBM1-D10");
+  const s = read();
+  assert.equal(s.title, "What this measurement does not tell you");
+  assert.equal(s.lines.length, 5, `five lines expected, read: ${JSON.stringify(s.lines)}`);
+  assert.ok(s.lines[0].startsWith("This is not a diagnosis."), `first line: ${s.lines[0]}`);
+  assert.deepEqual(s.lines, [EN.notdiag, EN.confusion, EN.notpoorer, EN.screens, EN.onenumber]);
 });
 
 // In French
@@ -319,79 +333,112 @@ test("measure.html holds the six limits keys in catalogue order after the button
 // Then the title reads "Ce que cette mesure ne dit pas" and the first line
 // starts "Ce n'est pas un diagnostic."
 // Clauses:
-//  - in French: the browser asks for fr-FR; the result is CBM1-D10 (setup)
-//  - the title: the heading shown reads the French title exactly
-//  - the first line: the first item shown starts with the French sentence
-// Cheapest wrong change: English text hard-coded in the page; refused.
+//  - in French: the browser asks for fr-FR; result CBM1-D10 (setup)
+//  - the title reads the French title exactly
+//  - the first line shown starts with the French sentence
+// Cheapest wrong change: English text written in the page; refused.
 test("on the French page the section reads Ce que cette mesure ne dit pas, first line Ce n'est pas un diagnostic.", async () => {
-  const r = await resultWith({ languages: ["fr-FR"] }, "CBM1-D10");
-  assert.ok(r.title, "no heading with the key limits.title on the page");
-  assert.equal(r.title.hidden, false, "the section's heading is hidden");
-  assert.equal(r.title.textContent, "Ce que cette mesure ne dit pas");
-  assert.ok(r.texts.length > 0, "no line shown in the section");
-  assert.ok(r.texts[0].startsWith("Ce n'est pas un diagnostic."), `the first line reads: ${r.texts[0]}`);
+  const { read } = await limitsFor({ languages: ["fr-FR"] }, "CBM1-D10");
+  const s = read();
+  assert.equal(s.title, "Ce que cette mesure ne dit pas");
+  assert.ok(s.lines.length > 0, "no line shown");
+  assert.ok(s.lines[0].startsWith("Ce n'est pas un diagnostic."), `first line: ${s.lines[0]}`);
 });
 
-// The protan line
-// Given a result on the protan axis with a severity above 0
-// When the result shows
-// Then a sixth line reads "For a protan it underestimates: the protocol
-// neutralises luminance cues, which is precisely what protanopia takes
-// away.", fifth in the list.
+// The protan line, protan found
+// Given the lightness step says protan
+// When the result shows, at any severity, 0 included
+// Then the list holds the protan line, just before the last line.
 // Clauses:
-//  - protan, above 0: the red darker, the green lighter, then either
-//    "I can't tell" throughout (CBM1-P10, full) or a moderate observer
-//    (CBM1-P2, strictly between 0 and 10), so a line shown only for a
-//    full protanopia is refused (setup, code checked each time)
-//  - a sixth line: six items shown, in catalogue order
-//  - its words: the fifth item reads the sentence exactly
-//  - fifth: it is at index 4, between screens and onenumber
-// Cheapest wrong change: the line shown only at severity 10; P2 refuses it.
-test("a protan result above 0 shows the protan line fifth of six", async () => {
-  for (const [options, code] of [[{ lum: "protan" }, "CBM1-P10"], [{ lum: "protan", sev: MODERATE }, "CBM1-P2"]]) {
-    const r = await resultWith(options, code);
-    assert.equal(r.texts[4], "For a protan it underestimates: the protocol neutralises luminance cues, which is precisely what protanopia takes away.", `${code}: the fifth line`);
-    assert.deepEqual(r.keys, SIX, `${code}: the lines shown`);
-  }
+//  - protan found: red always darker, green always lighter; the note under
+//    the result says the axis came from luminance and the code is CBM1-P10
+//    (setup); the same answers then end at CBM1-P0 (setup)
+//  - at severity 10 and at severity 0: both runs checked, the line read
+//    only when nothing around it is hidden
+//  - the protan line is the one before last, and the last is the one-number
+//    line
+// Cheapest wrong change: showing the protan line only above severity 0;
+// the P0 run refuses it.
+test("when the lightness step says protan the protan line shows just before the last, at severity 10 and 0", async () => {
+  const full = await limitsFor({ lum: "protan" }, "CBM1-P10");
+  assert.equal(full.query("#outnote").textContent, FROM_LUMINANCE, "setup: the axis was decided on luminance");
+  const s10 = full.read();
+  assert.equal(s10.lines.at(-2), EN.protan, `lines: ${JSON.stringify(s10.lines)}`);
+  assert.equal(s10.lines.at(-1), EN.onenumber);
+  const zero = await limitsFor({ lum: "protan", sev: "perfect" }, "CBM1-P0");
+  const s0 = zero.read();
+  assert.equal(s0.lines.at(-2), EN.protan, `lines: ${JSON.stringify(s0.lines)}`);
+  assert.equal(s0.lines.at(-1), EN.onenumber);
 });
 
-// Not for the others
-// Given a result on the deutan axis, or a result at severity 0
-// When the result shows
+// The protan line, axis undecided
+// Given the lightness step is undecided, so the axis is a guess
+// When the result shows, at any severity, 0 included
+// Then the protan line is shown.
+// Clauses:
+//  - undecided: the red matched a rung and a half below the green (ratio
+//    near 0.77); the note under the result is the undecided one, and the
+//    axis falls back to deutan, CBM1-D10 (setup); the same answers then
+//    end at CBM1-D0 (setup)
+//  - at severity 10 and 0: the protan line is among the lines shown, read
+//    only when nothing around it is hidden
+// Cheapest wrong change: hiding the protan line whenever the axis shown is
+// deutan; the fallback deutan code here refuses it.
+test("when the lightness step is undecided the protan line shows, at severity 10 and 0", async () => {
+  const full = await limitsFor({ lum: "undecided" }, "CBM1-D10");
+  assert.equal(full.query("#outnote").textContent, UNDECIDED, "setup: the lightness step is undecided");
+  assert.ok(full.read().lines.includes(EN.protan), "the protan line is not shown");
+  const zero = await limitsFor({ lum: "undecided", sev: "perfect" }, "CBM1-D0");
+  assert.ok(zero.read().lines.includes(EN.protan), "the protan line is not shown at severity 0");
+});
+
+// The protan line, deutan found
+// Given the lightness step says deutan
+// When the result shows, at any severity
 // Then the protan line is not shown.
 // Clauses:
-//  - deutan: CBM1-D10 (setup); at severity 0: a protan measurement in which
-//    every difference is seen, CBM1-P0 (setup), so the axis alone would
-//    show it and only the severity hides it
-//  - not shown: #limit-protan stands on the page, is the protan item, and is
-//    hidden; the items shown are the five others
-// Cheapest wrong change: hiding it on the deutan axis only; P0 refuses it.
-test("the protan line is hidden for a deutan result and for a protan result at severity 0", async () => {
-  for (const [options, code] of [[{}, "CBM1-D10"], [{ lum: "protan", sev: "none" }, "CBM1-P0"]]) {
-    const r = await resultWith(options, code);
-    const protan = r.$("#limit-protan");
-    assert.equal(protan.attrs["data-i18n"], "limits.protan", `${code}: #limit-protan is not the protan item`);
-    assert.equal(protan.hidden, true, `${code}: the protan line is shown`);
-    assert.deepEqual(r.keys, FIVE, `${code}: the lines shown`);
-  }
+//  - deutan found: "they look the same"; the note says the axis came from
+//    luminance, CBM1-D10 (setup); then CBM1-D0
+//  - not shown: the protan item stands in the section and is hidden, and
+//    its line is not among those read, at severity 10 and 0
+// Cheapest wrong change: no protan item at all; refused by requiring it in
+// the section, hidden.
+test("when the lightness step says deutan the protan line is hidden, at severity 10 and 0", async () => {
+  const full = await limitsFor({}, "CBM1-D10");
+  assert.equal(full.query("#outnote").textContent, FROM_LUMINANCE, "setup: the axis was decided on luminance");
+  const s10 = full.read();
+  assert.ok(s10.item("protan"), "the section has no protan item");
+  assert.equal(s10.shown(s10.item("protan")), false, "the protan line is shown");
+  assert.ok(!s10.lines.includes(EN.protan));
+  const s0 = (await limitsFor({ sev: "perfect" }, "CBM1-D0")).read();
+  assert.ok(s0.item("protan"), "the section has no protan item");
+  assert.equal(s0.shown(s0.item("protan")), false, "the protan line is shown at severity 0");
+  assert.ok(!s0.lines.includes(EN.protan));
 });
 
-// Shown at severity 0 too
-// Given the result "No difference missed"
+// No difference missed
+// Given the result "No difference missed" (severity 0)
 // When it shows
-// Then the section is there with its five lines.
+// Then the section is there without the confusion and the not-poorer
+// lines; above 0 both are shown.
 // Clauses:
-//  - "No difference missed": every odd square picked, sure; CBM1-D0 (setup)
-//  - the section is there: its heading is shown, with the English title
-//  - its five lines: the five non-protan items, in order, in English
-// Cheapest wrong change: showing it only when something was missed; refused.
-test("a result with no difference missed shows the section with its five lines", async () => {
-  const r = await resultWith({ sev: "none" }, "CBM1-D0");
-  assert.ok(r.title, "no heading with the key limits.title on the page");
-  assert.equal(r.title.hidden, false, "the section's heading is hidden");
-  assert.equal(r.title.textContent, EN.title);
-  assert.deepEqual(r.keys, FIVE);
-  assert.deepEqual(r.texts, FIVE.map(k => EN[k.slice(7)]));
+//  - severity 0: every trial right at the corner, CBM1-D0 (setup)
+//  - the section is there: its title shown and the other lines shown, in
+//    order (not a diagnosis, two screens, one number), each with nothing
+//    around it hidden, so a section hidden whole at 0 is refused
+//  - without the two lines: neither is read
+//  - above 0: at CBM1-D10 both lines are read
+// Cheapest wrong change: hiding the whole section, or its list, at 0, or
+// hiding the two lines at every severity; all refused.
+test("at severity 0 the section shows without the confusion and not-poorer lines, which show above 0", async () => {
+  const s0 = (await limitsFor({ sev: "perfect" }, "CBM1-D0")).read();
+  assert.equal(s0.title, EN.title);
+  assert.ok(!s0.lines.includes(EN.confusion), "the confusion line is shown at severity 0");
+  assert.ok(!s0.lines.includes(EN.notpoorer), "the not-poorer line is shown at severity 0");
+  assert.deepEqual(s0.lines, [EN.notdiag, EN.screens, EN.onenumber]);
+  const s10 = (await limitsFor({}, "CBM1-D10")).read();
+  assert.ok(s10.lines.includes(EN.confusion), "the confusion line is hidden above 0");
+  assert.ok(s10.lines.includes(EN.notpoorer), "the not-poorer line is hidden above 0");
 });
 
 // Language switch
@@ -399,20 +446,17 @@ test("a result with no difference missed shows the section with its five lines",
 // When I switch the page to French
 // Then the section's title and lines are in French.
 // Clauses:
-//  - shown in English: CBM1-D10 on an English page, its heading in English (setup)
-//  - switch: the language picker's change to "fr", as the page wires it
-//  - title in French: the heading reads the French title
-//  - lines in French: the five items shown read the French catalogue's lines
-// Cheapest wrong change: texts set once at render, never repainted; refused.
-test("switching the result page to French puts the section's title and lines in French", async () => {
-  const r = await resultWith({}, "CBM1-D10");
-  assert.ok(r.title, "no heading with the key limits.title on the page");
-  assert.equal(r.title.textContent, EN.title, "setup: the section is shown in English");
-  const picker = r.$("#lang");
-  picker.value = "fr";
-  for (const fn of picker.listeners.change ?? []) await fn({ type: "change", target: picker, currentTarget: picker });
-  await tick();
-  const after = limitsOf(r);
-  assert.equal(after.title.textContent, FR.title);
-  assert.deepEqual(after.texts, FIVE.map(k => FR[k.slice(7)]));
+//  - shown in English: CBM1-D10, the title read in English first
+//  - switch: the page's own language picker is changed to fr
+//  - in French: the title and the five lines read exactly the French
+//    catalogue, in order
+// Cheapest wrong change: the lines written once at render in English;
+// refused.
+test("switching the page to French turns the section's title and lines French", async () => {
+  const m = await limitsFor({}, "CBM1-D10");
+  assert.equal(m.read().title, EN.title, "setup: the section is shown in English");
+  await m.switchTo("fr");
+  const s = m.read();
+  assert.equal(s.title, FR.title);
+  assert.deepEqual(s.lines, [FR.notdiag, FR.confusion, FR.notpoorer, FR.screens, FR.onenumber]);
 });
