@@ -2,6 +2,7 @@
 sources: [src/core/staircase.js, src/core/luminance.js, src/core/stimulus.js]
 checked: aa4daf1
 judged: 5d6ea68
+reader: a89b6b17d57b
 -->
 # Validation
 
@@ -50,13 +51,18 @@ stepping up and stepping down balance, which is the severity you just barely
 *detect*. A faithful simulation wants the one below it, so `Session.result()`
 reports `detection` and returns `sev = detection - 1`.
 
-The scale stops at 1.0, so an observer who sees nothing even there would never
-reverse and would run the pass to its 90-trial cap, then be given 0.9. Instead,
-`CONFIG.CEILING_MISSES` (4) misses in a row at full strength end that axis at
-severity 1.0, full dichromacy, in 4 trials of its own. The scale also stops at
-0.1: `CONFIG.FLOOR_HITS` (4) detections in a row at the weakest strength end
-that axis at severity 0, whatever reversals came before, so one slip early on no
-longer leaves an observer who sees everything with the average of its reversals.
+The scale has two ends, and each has a rule:
+
+- **Ceiling.** The scale stops at 1.0, so an observer who sees nothing even
+  there would never reverse and would run the pass to its 90-trial cap, then be
+  given 0.9. Instead, `CONFIG.CEILING_MISSES` (4) misses in a row at full
+  strength end that axis at severity 1.0, full dichromacy, in 4 trials of its
+  own.
+- **Floor.** The scale also stops at 0.1: `CONFIG.FLOOR_HITS` (4) detections in
+  a row at the weakest strength end that axis at severity 0, whatever reversals
+  came before, so one slip early on no longer leaves an observer who sees
+  everything with the average of its reversals.
+
 A deterministic observer with a threshold anywhere from 0.2 to 1.0 gets the same
 result and trial count as before these rules; the simulated figures here were
 not re-run with them.

@@ -2,6 +2,7 @@
 sources: [src/core/machado.js, src/core/staircase.js, src/core/luminance.js, src/i18n/i18n.js, docs/validation.md]
 checked: aa4daf1
 judged-in-parts: 5115364
+reader: 44bf0cbbc325
 -->
 # Colorblind Me
 
@@ -36,12 +37,16 @@ and reaction time, described below, are not in the page yet.
 
 Known gap, stated because it is the interesting one: the axis screening built
 on chromatic discrimination was measured picking the WRONG axis on the first
-real observer. Protan and deutan confusion lines sit 24 degrees apart in the
-median and 9 in the worst decile, and simulation puts axis identification at
-48-58% for mild to moderate deficiency against a 50% chance floor. Luminance
-decides the axis (`src/core/luminance.js`); the chromatic pass measures
-severity and detects tritan, which is genuinely separable. See
-`docs/validation.md`.
+real observer.
+
+- Protan and deutan confusion lines sit 24 degrees apart in the median and 9
+  in the worst decile.
+- Simulation puts axis identification at 48-58% for mild to moderate
+  deficiency against a 50% chance floor.
+- Luminance decides the axis (`src/core/luminance.js`); the chromatic pass
+  measures severity and detects tritan, which is genuinely separable.
+
+See [`docs/validation.md`](docs/validation.md).
 
 ## How the measurement works
 
